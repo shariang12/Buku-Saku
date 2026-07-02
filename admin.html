@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Admin Panel - Buku Saku</title>
+    <style>
+        :root {
+            --bg: #080c12;
+            --surface: #111820;
+            --surface-2: #18202a;
+            --gold: #d4a853;
+            --text: #e8edf5;
+            --text-secondary: #8899aa;
+            --border: rgba(255, 255, 255, 0.06);
+            --danger: #f85149;
+            --success: #3fb950;
+            --radius: 14px;
+            --transition: 0.3s ease;
+            --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .container {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .header {
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 1.3rem;
+            background: linear-gradient(135deg, #f0d078, #d4a853);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header p {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            letter-spacing: 1px;
+        }
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 16px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .card h3 {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .form-input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text);
+            font-size: 0.85rem;
+            outline: none;
+            font-family: inherit;
+        }
+        .form-input:focus {
+            border-color: var(--gold);
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 20px;
+            border: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #d4a853, #b8912f);
+            color: #0a0e13;
+        }
+        .btn-danger {
+            background: transparent;
+            border: 1px solid rgba(248, 81, 73, 0.3);
+            color: var(--danger);
+        }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.7rem;
+            width: auto;
+            border-radius: 14px;
+        }
+        .user-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .user-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            background: var(--surface-2);
+            border-radius: 10px;
+            gap: 8px;
+        }
+        .user-item .info {
+            flex: 1;
+            min-width: 0;
+        }
+        .user-item .name {
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .user-item .wa {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+        }
+        .user-item .actions {
+            display: flex;
+            gap: 4px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(120px);
+            background: #18202a;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            z-index: 200;
+            transition: 0.35s;
+            pointer-events: none;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        .hidden {
+            display: none;
+        }
+        label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            display: block;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔑 Admin Panel</h1>
+            <p>Buku Saku - Kelola User</p>
+        </div>
+
+        <!-- LOGIN -->
+        <div class="card" id="adminLoginCard">
+            <h3>Master PIN</h3>
+            <input type="password" class="form-input" id="masterPin" placeholder="Masukkan Master PIN" maxlength="4" inputmode="numeric">
+            <button class="btn btn-primary" id="btnAdminLogin">🔓 Akses Admin</button>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div class="hidden" id="adminDashboard">
+            <div class="card" style="margin-bottom:12px;">
+                <h3>➕ Tambah User Baru</h3>
+                <label>📱 Nomor WhatsApp</label>
+                <input type="tel" class="form-input" id="newWa" placeholder="08123456789">
+                <label>👤 Nama</label>
+                <input type="text" class="form-input" id="newName" placeholder="Nama pelanggan">
+                <label>🔐 PIN (4 digit)</label>
+                <input type="text" class="form-input" id="newPin" placeholder="1234" maxlength="4" inputmode="numeric">
+                <button class="btn btn-primary" id="btnAddUser">💾 Simpan User</button>
+            </div>
+
+            <div class="card" style="margin-bottom:12px;">
+                <h3>👥 Daftar User</h3>
+                <div class="user-list" id="userList"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:12px;">
+                <h3>⚙️ Pengaturan</h3>
+                <label>Ganti Master PIN</label>
+                <input type="text" class="form-input" id="newMasterPin" placeholder="PIN baru (4 digit)" maxlength="4" inputmode="numeric">
+                <button class="btn btn-primary" id="btnChangePin" style="margin-top:8px;">🔐 Ganti Master PIN</button>
+                <button class="btn btn-danger" id="btnLogout" style="margin-top:4px;">🚪 Logout Admin</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function() {
+            const STORAGE_USERS = 'bs_users_db';
+            const STORAGE_MASTER = 'bs_master_pin';
+            const DEFAULT_MASTER_PIN = '0000';
+
+            function getMasterPin() { return localStorage.getItem(STORAGE_MASTER) || DEFAULT_MASTER_PIN; }
+
+            function setMasterPin(pin) { localStorage.setItem(STORAGE_MASTER, pin); }
+
+            function getUsers() { try { return JSON.parse(localStorage.getItem(STORAGE_USERS) || '{}'); } catch (
+                    e) { return {}; } }
+
+            function saveUsers(u) { localStorage.setItem(STORAGE_USERS, JSON.stringify(u)); }
+
+            function showToast(msg) {
+                const t = document.getElementById('toast');
+                t.textContent = msg;
+                t.classList.add('show');
+                clearTimeout(showToast._t);
+                showToast._t = setTimeout(() => t.classList.remove('show'), 1800);
+            }
+
+            function normalizeWa(wa) {
+                let c = wa.replace(/\D/g, '');
+                if (c.startsWith('0')) c = '62' + c.slice(1);
+                if (!c.startsWith('62')) c = '62' + c;
+                return c;
+            }
+
+            function encryptData(data, key) {
+                let str = JSON.stringify(data);
+                let result = '';
+                for (let i = 0; i < str.length; i++) result += String.fromCharCode(str.charCodeAt(i) ^ key.charCodeAt(
+                    i % key.length));
+                return btoa(result);
+            }
+
+            function renderUsers() {
+                const users = getUsers();
+                const list = document.getElementById('userList');
+                const entries = Object.entries(users);
+                if (!entries.length) { list.innerHTML =
+                        '<p style="font-size:0.75rem;color:#8899aa;text-align:center;">Belum ada user</p>'; return; }
+                list.innerHTML = entries.map(([wa, u]) => `
+            <div class="user-item">
+              <div class="info">
+                <div class="name">${u.name||'Tanpa Nama'}</div>
+                <div class="wa">${wa} | PIN: ${u.pin||'****'}</div>
+              </div>
+              <div class="actions">
+                <button class="btn btn-primary btn-sm btn-export" data-wa="${wa}">📄 Export</button>
+                <button class="btn btn-danger btn-sm btn-delete" data-wa="${wa}">🗑</button>
+              </div>
+            </div>`).join('');
+
+                list.querySelectorAll('.btn-export').forEach(b => b.addEventListener('click', () => exportUser(b.dataset
+                    .wa)));
+                list.querySelectorAll('.btn-delete').forEach(b => b.addEventListener('click', () => {
+                    if (confirm('Hapus user ini?')) {
+                        const users = getUsers();
+                        delete users[b.dataset.wa];
+                        saveUsers(users);
+                        renderUsers();
+                        showToast('User dihapus');
+                    }
+                }));
+            }
+
+            function exportUser(wa) {
+                const users = getUsers();
+                const u = users[wa];
+                if (!u) return showToast('User tidak ditemukan');
+                const key = wa.replace(/\D/g, '') + '_' + u.pin + '_buku_saku_secret';
+                const encrypted = encryptData([], key);
+
+                // Ambil template dari textarea hidden atau fetch
+                const template = document.getElementById('templateSource')?.value || '';
+                if (!template) {
+                    // Fallback: gunakan template dari localStorage
+                    const savedTemplate = localStorage.getItem('bs_template');
+                    if (savedTemplate) {
+                        generateAndDownload(savedTemplate, wa, u.name, u.pin, encrypted);
+                    } else {
+                        showToast(
+                        'Template belum disimpan. Buka template.html dan copy isinya ke sini.');
+                        showTemplateInput();
+                    }
+                    return;
+                }
+                generateAndDownload(template, wa, u.name, u.pin, encrypted);
+            }
+
+            function generateAndDownload(template, wa, name, pin, encrypted) {
+                let html = template;
+                html = html.replace(/\{\{USER_WA\}\}/g, wa);
+                html = html.replace(/\{\{USER_NAME\}\}/g, name);
+                html = html.replace(/\{\{USER_PIN\}\}/g, pin);
+                html = html.replace(/\{\{USER_DATA_ENCRYPTED\}\}/g, encrypted);
+
+                const blob = new Blob([html], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `buku_saku_${name.replace(/\s/g,'_')}.html`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('File berhasil di-download! ✅');
+            }
+
+            function showTemplateInput() {
+                const existing = document.getElementById('templateInputCard');
+                if (existing) return;
+                const div = document.createElement('div');
+                div.className = 'card';
+                div.id = 'templateInputCard';
+                div.style.marginBottom = '12px';
+                div.innerHTML = `
+            <h3>📋 Template Export</h3>
+            <p style="font-size:0.7rem;color:#8899aa;">Copy-paste isi file template.html disini (sekali saja)</p>
+            <textarea class="form-input" id="templateSource" rows="5" placeholder="Paste isi template.html disini..."></textarea>
+            <button class="btn btn-primary btn-sm" id="btnSaveTemplate">💾 Simpan Template</button>`;
+                document.getElementById('adminDashboard').insertBefore(div, document.getElementById(
+                'adminDashboard').firstChild);
+                document.getElementById('btnSaveTemplate').addEventListener('click', () => {
+                    const val = document.getElementById('templateSource').value.trim();
+                    if (!val) return showToast('Template kosong!');
+                    localStorage.setItem('bs_template', val);
+                    showToast('Template tersimpan! ✅');
+                });
+                // Load existing
+                const saved = localStorage.getItem('bs_template');
+                if (saved) document.getElementById('templateSource').value = saved;
+            }
+
+            // Init
+            if (!localStorage.getItem(STORAGE_MASTER)) setMasterPin(DEFAULT_MASTER_PIN);
+            const savedTemplate = localStorage.getItem('bs_template');
+            if (!savedTemplate) showTemplateInput();
+
+            document.getElementById('btnAdminLogin').addEventListener('click', () => {
+                const pin = document.getElementById('masterPin').value.trim();
+                if (pin === getMasterPin()) {
+                    document.getElementById('adminLoginCard').classList.add('hidden');
+                    document.getElementById('adminDashboard').classList.remove('hidden');
+                    renderUsers();
+                } else {
+                    showToast('Master PIN salah!');
+                }
+            });
+
+            document.getElementById('btnAddUser').addEventListener('click', () => {
+                const wa = normalizeWa(document.getElementById('newWa').value.trim());
+                const name = document.getElementById('newName').value.trim() || 'User';
+                const pin = document.getElementById('newPin').value.trim();
+                if (!wa || wa.length < 10) return showToast('Nomor WA tidak valid');
+                if (!pin || pin.length < 4) return showToast('PIN harus 4 digit');
+                const users = getUsers();
+                users[wa] = { name, pin, createdAt: new Date().toISOString() };
+                saveUsers(users);
+                document.getElementById('newWa').value = '';
+                document.getElementById('newName').value = '';
+                document.getElementById('newPin').value = '';
+                renderUsers();
+                showToast('User berhasil ditambahkan! ✅');
+            });
+
+            document.getElementById('btnChangePin').addEventListener('click', () => {
+                const newPin = document.getElementById('newMasterPin').value.trim();
+                if (!newPin || newPin.length < 4) return showToast('PIN baru harus 4 digit');
+                setMasterPin(newPin);
+                document.getElementById('newMasterPin').value = '';
+                showToast('Master PIN berhasil diganti! 🔐');
+            });
+
+            document.getElementById('btnLogout').addEventListener('click', () => {
+                document.getElementById('adminDashboard').classList.add('hidden');
+                document.getElementById('adminLoginCard').classList.remove('hidden');
+                document.getElementById('masterPin').value = '';
+            });
+        })();
+    </script>
+</body>
+</html>
