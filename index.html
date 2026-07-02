@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Buku Saku - Catatan Digital Pribadi</title>
+    <meta name="description" content="Aplikasi catatan digital untuk menyimpan data login, rekening bank, dan catatan pribadi. Aman, terenkripsi, 100% lokal.">
+    <meta name="theme-color" content="#0a0e13">
+    <style>
+        :root {
+            --bg: #080c12;
+            --surface: #111820;
+            --surface-2: #18202a;
+            --gold: #d4a853;
+            --gold-light: #f0d078;
+            --text: #e8edf5;
+            --text-secondary: #8899aa;
+            --border: rgba(255, 255, 255, 0.06);
+            --danger: #f85149;
+            --success: #3fb950;
+            --info: #58a6ff;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-3d: 0 20px 60px rgba(0, 0, 0, 0.5), 0 8px 20px rgba(0, 0, 0, 0.4);
+            --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            min-height: 100dvh;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 30% 20%, rgba(212, 168, 83, 0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(88, 166, 255, 0.03) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 0%, #080c12 100%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 440px;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 20px 16px;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeInUp 0.5s ease;
+        }
+        .screen.active {
+            display: flex;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .logo-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        .logo-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 24px;
+            background: linear-gradient(135deg, #1a2230, #111820);
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            box-shadow: var(--shadow-3d);
+            transform: rotateX(5deg) rotateY(-5deg);
+            animation: logoFloat 4s ease-in-out infinite;
+        }
+        @keyframes logoFloat {
+            0%,
+            100% {
+                transform: rotateX(5deg) rotateY(-5deg) translateY(0);
+            }
+            50% {
+                transform: rotateX(5deg) rotateY(-5deg) translateY(-8px);
+            }
+        }
+        .logo-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--gold-light), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .logo-sub {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .form-group {
+            width: 100%;
+            margin-bottom: 12px;
+        }
+        .form-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: block;
+        }
+        .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+            transition: var(--transition);
+            font-family: inherit;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        .form-input:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(212, 168, 83, 0.08), inset 0 2px 4px rgba(0, 0, 0, 0.3);
+            background: var(--surface-2);
+        }
+        .pin-input-wrap {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+        .pin-input-dot {
+            width: 48px;
+            height: 56px;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+            outline: none;
+            transition: var(--transition);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+            font-family: monospace;
+            caret-color: var(--gold);
+        }
+        .pin-input-dot:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(212, 168, 83, 0.08), inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        .pin-input-dot.error {
+            border-color: var(--danger);
+            animation: shake 0.4s ease;
+        }
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-4px);
+            }
+            75% {
+                transform: translateX(4px);
+            }
+        }
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 25px;
+            border: none;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--gold), #b8912f);
+            color: #0a0e13;
+        }
+        .btn-primary:active {
+            transform: scale(0.96);
+            box-shadow: 0 4px 12px rgba(212, 168, 83, 0.3);
+        }
+        .marquee-wrap {
+            width: 100%;
+            overflow: hidden;
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 8px 0;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        .marquee-wrap::before {
+            content: '📢';
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 2;
+            font-size: 0.8rem;
+        }
+        .marquee-inner {
+            overflow: hidden;
+            white-space: nowrap;
+            padding-left: 32px;
+        }
+        .marquee-text {
+            display: inline-block;
+            animation: marquee 14s linear infinite;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+        @keyframes marquee {
+            0% {
+                transform: translateX(100%);
+            }
+            100% {
+                transform: translateX(-100%);
+            }
+        }
+        .dash-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 4px;
+            width: 100%;
+        }
+        .dash-user {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .dash-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+        .dash-info .dash-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .dash-info .dash-wa {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+        }
+        .btn-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1.5px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        .btn-icon:active {
+            transform: scale(0.9);
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #0a0e13;
+        }
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 4px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            width: 100%;
+        }
+        .tab {
+            flex: 1;
+            padding: 10px 6px;
+            border-radius: 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+        .tab.active {
+            background: var(--surface-2);
+            color: var(--gold);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        .cards-list {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            padding: 4px 0;
+            width: 100%;
+        }
+        .cards-list::-webkit-scrollbar {
+            width: 0;
+        }
+        .data-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--gold);
+            box-shadow: var(--shadow-card);
+            transform: rotateX(2deg);
+            transition: var(--transition);
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            flex-shrink: 0;
+        }
+        .data-card:active {
+            transform: rotateX(0deg) scale(0.985);
+            transition: 0.1s;
+        }
+        .data-card .card-type-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .data-card .card-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .data-card .card-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+        .data-card .card-detail {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 12px;
+        }
+        .data-card .card-actions-right {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .btn-xs {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.65rem;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-xs:active {
+            background: var(--gold);
+            color: #0a0e13;
+        }
+        .btn-xs.danger:active {
+            background: var(--danger);
+            color: #fff;
+        }
+        .btn-xs.copied {
+            background: var(--success) !important;
+            color: #fff !important;
+        }
+        .fab {
+            position: fixed;
+            bottom: 24px;
+            right: 20px;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gold), #b8912f);
+            color: #0a0e13;
+            font-size: 1.4rem;
+            border: none;
+            cursor: pointer;
+            box-shadow: var(--shadow-3d);
+            z-index: 50;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .fab:active {
+            transform: scale(0.9);
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            align-items: flex-end;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal {
+            background: var(--surface-2);
+            border-radius: 20px 20px 0 0;
+            padding: 20px 16px 28px;
+            width: 100%;
+            max-width: 440px;
+            max-height: 82vh;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-bottom: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            animation: slideUp 0.35s ease;
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+        }
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+        .modal h3 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .modal .type-select {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .modal .type-option {
+            flex: 1;
+            min-width: 80px;
+            padding: 10px 8px;
+            border-radius: 12px;
+            border: 1.5px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            cursor: pointer;
+            text-align: center;
+            transition: var(--transition);
+            font-weight: 500;
+        }
+        .modal .type-option.selected {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: rgba(212, 168, 83, 0.06);
+        }
+        .modal .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.75rem;
+            border-radius: 18px;
+            width: auto;
+        }
+        .btn-outline {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1.5px solid var(--border);
+            box-shadow: none;
+        }
+        .btn-outline:active {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(120px);
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            border-radius: 22px;
+            font-size: 0.75rem;
+            z-index: 200;
+            transition: transform 0.35s ease;
+            pointer-events: none;
+            letter-spacing: 0.5px;
+            box-shadow: var(--shadow-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            opacity: 0.5;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .empty-state .empty-icon {
+            font-size: 3rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <div class="screen active" id="loginScreen">
+        <div class="marquee-wrap">
+            <div class="marquee-inner">
+                <span class="marquee-text">📢 Info: jika ingin membuat user hubungi +6285232385558 &nbsp;&nbsp;|&nbsp;&nbsp; 🔐 Data anda aman & terenkripsi di device ini &nbsp;&nbsp;|&nbsp;&nbsp; 📱 Buka di HP untuk pengalaman terbaik</span>
+            </div>
+        </div>
+        <div class="logo-wrap">
+            <div class="logo-icon">📒</div>
+            <span class="logo-title">Buku Saku</span>
+            <span class="logo-sub">Catatan Digital Pribadi</span>
+        </div>
+        <div class="form-group">
+            <label class="form-label">📱 Nomor WhatsApp</label>
+            <input type="tel" class="form-input" id="loginWa" placeholder="08123456789">
+        </div>
+        <div class="form-group">
+            <label class="form-label">🔐 PIN (4 digit)</label>
+            <div class="pin-input-wrap" id="loginPinWrap">
+                <input type="password" class="pin-input-dot" maxlength="1" data-index="0" inputmode="numeric" pattern="[0-9]">
+                <input type="password" class="pin-input-dot" maxlength="1" data-index="1" inputmode="numeric" pattern="[0-9]">
+                <input type="password" class="pin-input-dot" maxlength="1" data-index="2" inputmode="numeric" pattern="[0-9]">
+                <input type="password" class="pin-input-dot" maxlength="1" data-index="3" inputmode="numeric" pattern="[0-9]">
+            </div>
+        </div>
+        <button class="btn btn-primary" id="btnLogin">🔓 Masuk</button>
+    </div>
+
+    <!-- DASHBOARD SCREEN -->
+    <div class="screen" id="dashboardScreen" style="padding:12px;gap:10px;align-items:stretch;">
+        <div class="dash-header">
+            <div class="dash-user">
+                <div class="dash-avatar" id="dashAvatar">👤</div>
+                <div class="dash-info">
+                    <div class="dash-name" id="dashName">User</div>
+                    <div class="dash-wa" id="dashWa">+62xxx</div>
+                </div>
+            </div>
+            <button class="btn-icon" id="btnLogout" title="Logout">🚪</button>
+        </div>
+        <div class="tabs" id="tabs">
+            <button class="tab active" data-tab="website">🔑 Login</button>
+            <button class="tab" data-tab="bank">🏦 Bank</button>
+            <button class="tab" data-tab="custom">📝 Custom</button>
+        </div>
+        <div class="cards-list" id="cardsList"></div>
+        <button class="fab" id="fabAdd">+</button>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modalAdd">
+        <div class="modal">
+            <h3 id="modalTitle">➕ Tambah Data</h3>
+            <label class="form-label">Tipe Data</label>
+            <div class="type-select" id="typeSelect">
+                <button class="type-option selected" data-type="website">🔑 Login Web</button>
+                <button class="type-option" data-type="bank">🏦 Data Bank</button>
+                <button class="type-option" data-type="custom">📝 Custom</button>
+            </div>
+            <div id="modalFields"></div>
+            <div class="btn-row">
+                <button class="btn btn-outline btn-sm" id="btnCancelAdd">Batal</button>
+                <button class="btn btn-primary btn-sm" id="btnSaveData">💾 Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function() {
+            // ============ DATA USER (PRE-LOADED) ============
+            // Data ini akan diisi oleh admin saat generate file
+            const USER_WA = '{{USER_WA}}';
+            const USER_NAME = '{{USER_NAME}}';
+            const USER_PIN = '{{USER_PIN}}';
+            const USER_DATA_ENCRYPTED = '{{USER_DATA_ENCRYPTED}}';
+
+            const STORAGE_KEY = 'bs_user_data';
+
+            let currentTab = 'website';
+            let currentDataType = 'website';
+            let editingIndex = -1;
+            let userData = [];
+
+            // ============ HELPERS ============
+            function encryptData(data, key) {
+                try {
+                    let str = JSON.stringify(data);
+                    let result = '';
+                    for (let i = 0; i < str.length; i++) result += String.fromCharCode(str.charCodeAt(i) ^ key
+                        .charCodeAt(i % key.length));
+                    return btoa(result);
+                } catch (e) { return btoa(JSON.stringify(data)); }
+            }
+
+            function decryptData(encrypted, key) {
+                try {
+                    let str = atob(encrypted);
+                    let result = '';
+                    for (let i = 0; i < str.length; i++) result += String.fromCharCode(str.charCodeAt(i) ^ key
+                        .charCodeAt(i % key.length));
+                    return JSON.parse(result);
+                } catch (e) { return []; }
+            }
+
+            function getEncKey() { return USER_WA.replace(/\D/g, '') + '_' + USER_PIN + '_buku_saku_secret'; }
+
+            function loadData() {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    try { userData = decryptData(stored, getEncKey()); } catch (e) { userData = []; }
+                } else if (USER_DATA_ENCRYPTED && USER_DATA_ENCRYPTED !== '{{USER_DATA_ENCRYPTED}}') {
+                    try { userData = decryptData(USER_DATA_ENCRYPTED, getEncKey()); } catch (e) { userData = []; }
+                    saveData();
+                } else {
+                    userData = [];
+                }
+            }
+
+            function saveData() {
+                localStorage.setItem(STORAGE_KEY, encryptData(userData, getEncKey()));
+            }
+
+            function showToast(msg) {
+                clearTimeout(showToast._timeout);
+                const t = document.getElementById('toast');
+                t.textContent = msg;
+                t.classList.add('show');
+                showToast._timeout = setTimeout(() => t.classList.remove('show'), 1800);
+            }
+
+            function escHtml(s) { const d = document.createElement('div');
+                d.textContent = s || ''; return d.innerHTML; }
+
+            function switchScreen(name) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                const target = document.getElementById(name + 'Screen');
+                if (target) target.classList.add('active');
+                if (name === 'dashboard') renderCards();
+            }
+
+            // ============ PIN INPUT ============
+            function setupPinInputs(wrapId) {
+                const wrap = document.getElementById(wrapId);
+                if (!wrap) return;
+                const inputs = wrap.querySelectorAll('.pin-input-dot');
+                inputs.forEach((inp, i) => {
+                    inp.addEventListener('input', (e) => {
+                        const val = e.target.value.replace(/\D/g, '');
+                        e.target.value = val.slice(-1);
+                        if (val && i < inputs.length - 1) inputs[i + 1].focus();
+                    });
+                    inp.addEventListener('keydown', (e) => {
+                        if (e.key === 'Backspace' && !e.target.value && i > 0) inputs[i - 1]
+                            .focus();
+                    });
+                    inp.addEventListener('focus', () => inp.select());
+                });
+                return {
+                    getPin: () => Array.from(inputs).map(i => i.value).join(''),
+                    clear: () => inputs.forEach(i => { i.value = '';
+                        i.classList.remove('error'); }),
+                    shake: () => {
+                        inputs.forEach(i => i.classList.add('error'));
+                        setTimeout(() => inputs.forEach(i => i.classList.remove('error')), 500);
+                    },
+                    focus: () => inputs[0] && inputs[0].focus(),
+                };
+            }
+
+            const loginPin = setupPinInputs('loginPinWrap');
+
+            // ============ LOGIN ============
+            document.getElementById('btnLogin').addEventListener('click', () => {
+                const wa = document.getElementById('loginWa').value.trim();
+                const pin = loginPin.getPin();
+                const normalizedWa = wa.replace(/\D/g, '');
+                const storedWa = USER_WA.replace(/\D/g, '');
+                if (normalizedWa !== storedWa || pin !== USER_PIN) {
+                    loginPin.shake();
+                    showToast('WhatsApp atau PIN salah!');
+                    return;
+                }
+                loadData();
+                loginPin.clear();
+                document.getElementById('loginWa').value = '';
+                document.getElementById('dashAvatar').textContent = USER_NAME.charAt(0).toUpperCase();
+                document.getElementById('dashName').textContent = USER_NAME;
+                document.getElementById('dashWa').textContent = USER_WA;
+                switchScreen('dashboard');
+            });
+
+            // ============ LOGOUT ============
+            document.getElementById('btnLogout').addEventListener('click', () => {
+                if (confirm('Yakin ingin logout?')) {
+                    switchScreen('login');
+                }
+            });
+
+            // ============ TABS ============
+            document.getElementById('tabs').addEventListener('click', (e) => {
+                const tab = e.target.closest('.tab');
+                if (!tab) return;
+                currentTab = tab.dataset.tab;
+                document.querySelectorAll('#tabs .tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                renderCards();
+            });
+
+            // ============ RENDER ============
+            function getFilteredData() {
+                return userData.filter(d => d.type === currentTab);
+            }
+
+            function renderCards() {
+                const data = getFilteredData();
+                const container = document.getElementById('cardsList');
+                if (!data.length) {
+                    container.innerHTML = `
+                <div class="empty-state">
+                  <span class="empty-icon">📭</span>
+                  <p>Belum ada data</p>
+                  <p style="font-size:0.7rem;opacity:0.5">Tekan tombol + untuk menambah</p>
+                </div>`;
+                    return;
+                }
+                container.innerHTML = data.map((d, i) => {
+                    let icon = '📝';
+                    if (d.type === 'website') icon = '🔑';
+                    if (d.type === 'bank') icon = '🏦';
+                    const title = d.website || d.bankName || d.title || 'Tanpa Judul';
+                    let detail = '';
+                    if (d.type === 'website') detail =
+                        `<span>👤 ${escHtml(d.username||'-')}</span><span>🔒 ****</span>`;
+                    if (d.type === 'bank') detail =
+                        `<span>💳 ${escHtml(d.noRek||'-')}</span><span>👤 ${escHtml(d.atasNama||'-')}</span>`;
+                    if (d.type === 'custom') detail =
+                        `<span>${escHtml((d.content||'').slice(0,60))}</span>`;
+                    return `
+                <div class="data-card" style="border-left-color:${d.color||'var(--gold)'}">
+                  <div class="card-type-icon">${icon}</div>
+                  <div class="card-content">
+                    <div class="card-title">${escHtml(title)}</div>
+                    <div class="card-detail">${detail}</div>
+                  </div>
+                  <div class="card-actions-right">
+                    ${d.type==='website'?`
+                    <button class="btn-xs btn-copy-card" data-index="${i}" data-field="password">🔒</button>
+                    <button class="btn-xs btn-copy-card" data-index="${i}" data-field="username">👤</button>`:''}
+                    ${d.type==='bank'?`
+                    <button class="btn-xs btn-copy-card" data-index="${i}" data-field="noRek">💳</button>`:''}
+                    <button class="btn-xs" data-edit="${i}">✏️</button>
+                    <button class="btn-xs danger" data-delete="${i}">🗑</button>
+                  </div>
+                </div>`;
+                }).join('');
+
+                // Copy buttons
+                container.querySelectorAll('.btn-copy-card').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const idx = parseInt(btn.dataset.index);
+                        const field = btn.dataset.field;
+                        const text = getFilteredData()[idx]?.[field] || '';
+                        navigator.clipboard.writeText(text).then(() => {
+                            btn.classList.add('copied');
+                            showToast('Disalin! ✅');
+                            setTimeout(() => btn.classList.remove('copied'), 1200);
+                        });
+                    });
+                });
+                // Edit
+                container.querySelectorAll('[data-edit]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        editingIndex = parseInt(btn.dataset.edit);
+                        const d = getFilteredData()[editingIndex];
+                        if (d) openModal(d.type, d);
+                    });
+                });
+                // Delete
+                container.querySelectorAll('[data-delete]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const idx = parseInt(btn.dataset.delete);
+                        const d = getFilteredData()[idx];
+                        if (confirm(`Hapus "${d.website||d.bankName||d.title}"?`)) {
+                            const realIdx = userData.indexOf(d);
+                            userData.splice(realIdx, 1);
+                            saveData();
+                            renderCards();
+                            showToast('Dihapus 🗑');
+                        }
+                    });
+                });
+            }
+
+            // ============ MODAL ============
+            function openModal(type, editData = null) {
+                currentDataType = type;
+                editingIndex = editData ? userData.indexOf(editData) : -1;
+                document.getElementById('modalTitle').textContent = editData ? '✏️ Edit Data' :
+                '➕ Tambah Data';
+                document.querySelectorAll('#typeSelect .type-option').forEach(o => {
+                    o.classList.toggle('selected', o.dataset.type === type);
+                });
+                const fieldsDiv = document.getElementById('modalFields');
+                let html = '';
+                if (type === 'website') {
+                    html = `
+                <label class="form-label">Nama Website</label>
+                <input class="form-input" id="fWebsite" value="${escHtml(editData?.website||'')}">
+                <label class="form-label">Username</label>
+                <input class="form-input" id="fUsername" value="${escHtml(editData?.username||'')}">
+                <label class="form-label">Password</label>
+                <input class="form-input" id="fPassword" value="${escHtml(editData?.password||'')}">
+                <label class="form-label">Warna</label>
+                <input type="color" class="form-input" id="fColor" value="${editData?.color||'#d4a853'}" style="height:40px;padding:6px;">`;
+                } else if (type === 'bank') {
+                    html = `
+                <label class="form-label">Nama Bank</label>
+                <input class="form-input" id="fBankName" value="${escHtml(editData?.bankName||'')}">
+                <label class="form-label">No Rekening</label>
+                <input class="form-input" id="fNoRek" value="${escHtml(editData?.noRek||'')}">
+                <label class="form-label">Atas Nama</label>
+                <input class="form-input" id="fAtasNama" value="${escHtml(editData?.atasNama||'')}">
+                <label class="form-label">Cabang</label>
+                <input class="form-input" id="fCabang" value="${escHtml(editData?.cabang||'')}">
+                <label class="form-label">Warna</label>
+                <input type="color" class="form-input" id="fColor" value="${editData?.color||'#3fb950'}" style="height:40px;padding:6px;">`;
+                } else {
+                    html = `
+                <label class="form-label">Judul</label>
+                <input class="form-input" id="fTitle" value="${escHtml(editData?.title||'')}">
+                <label class="form-label">Isi Catatan</label>
+                <textarea class="form-input" id="fContent" rows="3" style="resize:vertical;">${escHtml(editData?.content||'')}</textarea>
+                <label class="form-label">Warna</label>
+                <input type="color" class="form-input" id="fColor" value="${editData?.color||'#58a6ff'}" style="height:40px;padding:6px;">`;
+                }
+                fieldsDiv.innerHTML = html;
+                document.getElementById('modalAdd').classList.add('show');
+            }
+
+            document.getElementById('typeSelect').addEventListener('click', (e) => {
+                const opt = e.target.closest('.type-option');
+                if (!opt) return;
+                currentDataType = opt.dataset.type;
+                document.querySelectorAll('#typeSelect .type-option').forEach(o => o.classList.toggle(
+                    'selected', o.dataset.type === currentDataType));
+                openModal(currentDataType);
+            });
+
+            document.getElementById('btnCancelAdd').addEventListener('click', () => {
+                document.getElementById('modalAdd').classList.remove('show');
+                editingIndex = -1;
+            });
+            document.getElementById('modalAdd').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('modalAdd')) {
+                    document.getElementById('modalAdd').classList.remove('show');
+                    editingIndex = -1;
+                }
+            });
+
+            document.getElementById('fabAdd').addEventListener('click', () => openModal(currentTab));
+
+            document.getElementById('btnSaveData').addEventListener('click', () => {
+                let newData = { type: currentDataType, color: document.getElementById('fColor')?.value ||
+                        '#d4a853' };
+                if (currentDataType === 'website') {
+                    newData.website = document.getElementById('fWebsite')?.value.trim();
+                    newData.username = document.getElementById('fUsername')?.value.trim();
+                    newData.password = document.getElementById('fPassword')?.value.trim();
+                    if (!newData.website) return showToast('Nama website wajib diisi');
+                } else if (currentDataType === 'bank') {
+                    newData.bankName = document.getElementById('fBankName')?.value.trim();
+                    newData.noRek = document.getElementById('fNoRek')?.value.trim();
+                    newData.atasNama = document.getElementById('fAtasNama')?.value.trim();
+                    newData.cabang = document.getElementById('fCabang')?.value.trim();
+                    if (!newData.bankName || !newData.noRek) return showToast(
+                        'Nama bank & no rekening wajib diisi');
+                } else {
+                    newData.title = document.getElementById('fTitle')?.value.trim();
+                    newData.content = document.getElementById('fContent')?.value.trim();
+                    if (!newData.title) return showToast('Judul wajib diisi');
+                }
+                if (editingIndex >= 0) {
+                    userData[editingIndex] = newData;
+                } else {
+                    userData.push(newData);
+                }
+                saveData();
+                document.getElementById('modalAdd').classList.remove('show');
+                editingIndex = -1;
+                renderCards();
+                showToast('Data tersimpan! ✅');
+            });
+
+            // ============ INIT ============
+            if (USER_WA === '{{USER_WA}}') {
+                document.body.innerHTML =
+                    '<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#fff;text-align:center;padding:20px;"><div><h2>⚠️ File Belum Dikonfigurasi</h2><p>Hubungi admin untuk mendapatkan file yang sudah disiapkan.</p><p style="font-size:0.8rem;opacity:0.6;">📱 +6285232385558</p></div></div>';
+                return;
+            }
+
+            loadData();
+            document.getElementById('dashAvatar').textContent = USER_NAME.charAt(0).toUpperCase();
+            document.getElementById('dashName').textContent = USER_NAME;
+            document.getElementById('dashWa').textContent = USER_WA;
+        })();
+    </script>
+</body>
+</html>
